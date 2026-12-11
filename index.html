@@ -207,7 +207,7 @@ const P=[
 const SIZES=['XS','S','M','L','XL'];
 const $=s=>document.querySelector(s);
 const money=v=>'$'+v.toLocaleString('en-US');
-const src=(i,v)=>`img/${P[i].k}-${v}.png`;
+const src=(i,v)=>`${P[i].k}-${v}.png`;
 $('#grid').innerHTML=P.map((p,i)=>`<button class="card" data-i="${i}"><div class="ph"><img src="${src(i,'front')}" alt="${p.n}, front" loading="lazy"><img src="${src(i,'back')}" alt="" loading="lazy"></div><div class="row"><span>${p.n}</span><span>${money(p.p)}</span></div><small>${p.cn}</small></button>`).join('');
 
 let sel=-1,hov=-1,size='M',view='front',bag=[];
