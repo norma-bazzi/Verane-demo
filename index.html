@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verane luxury store demo</title>
+<meta name="claude:search" content="A demo luxury fashion online store for a fictional label called Verane. Eight garments hang on a 3D silver clothing rail and turn to face you; clicking one opens its name, description, sizes, add to bag and a front and back view, with a working shopping bag. Stone, deep bordeaux and brushed silver with an elegant serif. Similar to an interactive 3D boutique or virtual clothing rack.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e6e3df,#171213);--wall:light-dark(#ece9e5,#1d1718);--ink:light-dark(#1c1416,#efe8e4);--soft:light-dark(#5e5557,#b3a9a6);--line:light-dark(#cfc9c4,#3a2f31);--card:light-dark(#f4f2ef,#221b1c);--wine:light-dark(#4a0f1c,#a33a4e);--deep:#4a0f1c;--silver:#b8bcc2}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--wine);outline-offset:3px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.btn{min-height:48px;padding:0 26px;border:0;border-radius:2px;background:var(--deep);color:#f4efe9;font-weight:500;letter-spacing:.02em}
+.btn:hover{background:#5e1526}
+html{scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header .wrap{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:68px;gap:16px}
+.logo{font-family:"Cormorant Garamond",serif;font-size:30px;font-weight:600;letter-spacing:.28em;color:var(--ink);text-decoration:none;padding-left:.28em}
+nav{display:flex;gap:26px}
+nav a{color:var(--ink);text-decoration:none;font-size:15px}
+nav a:hover{color:var(--wine)}
+.bagBtn{justify-self:end;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 4px;border:0;background:none;font-size:15px}
+.bagBtn b{background:var(--deep);color:#f4efe9;border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px;font-weight:600}
+@media(max-width:760px){nav{display:none}header .wrap{grid-template-columns:1fr auto}.logo{font-size:26px}}
+</style>
+<header><div class="wrap">
+  <nav><a href="#top">The rail</a><a href="#pieces">Pieces</a><a href="#atelier">Atelier</a></nav>
+  <a class="logo" href="#top">VERANE</a>
+  <button class="bagBtn" id="bagOpen">Bag <b id="bagCount">0</b></button>
+</div></header>
+
+<style>
+.hero{background:var(--wall);border-bottom:1px solid var(--line)}
+#stage{position:relative;height:clamp(420px,66vh,740px);touch-action:pan-y}
+#stage canvas{display:block;width:100%;height:100%;outline:none}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft);font-family:"Cormorant Garamond",serif;font-size:22px;font-style:italic}
+.under{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:end;justify-content:space-between;padding:28px 20px 36px;max-width:1240px;margin:0 auto}
+.under h1{font-size:clamp(44px,6.4vw,84px)}
+.under h1 em{color:var(--wine)}
+.under p{margin:12px 0 0;max-width:48ch;color:var(--soft)}
+.demoNote{font-size:13px;color:var(--soft);margin-top:10px}
+.ctrl{display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+#caption{font-family:"Cormorant Garamond",serif;font-size:24px;min-height:1.3em;text-align:right}
+#caption span{color:var(--wine)}
+.arrows{display:flex;gap:10px}
+.arrows button{width:48px;height:48px;border-radius:50%;border:1px solid var(--ink);background:none;font-size:18px}
+.arrows button:hover{background:var(--ink);color:var(--bg)}
+@media(max-width:760px){#stage{height:58vh}.ctrl{align-items:flex-start}#caption{text-align:left}}
+</style>
+<section class="hero" id="top">
+  <div id="stage"><div id="loading">Dressing the rail…</div></div>
+  <div class="under">
+    <div>
+      <h1>The <em>Winter</em> Edit</h1>
+      <p>Eight pieces in wool, canvas and heavy cotton, made in small numbers. Hover a piece to turn it toward you, then click to open it. Drag or use the arrows to walk the rail.</p>
+      <div class="demoNote">Demo store: Verane is a fictional label, and no orders are placed.</div>
+    </div>
+    <div class="ctrl">
+      <div id="caption" aria-live="polite">Choose a piece from the rail</div>
+      <div class="arrows"><button id="prev" aria-label="Previous piece">←</button><button id="next" aria-label="Next piece">→</button></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.strip{background:var(--deep);color:#efe6e2}
+.strip .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding-top:16px;padding-bottom:16px;font-size:15px;text-align:center}
+.strip b{color:var(--silver);font-weight:500}
+@media(max-width:760px){.strip .wrap{grid-template-columns:1fr;gap:4px}}
+</style>
+<div class="strip"><div class="wrap"><div><b>Complimentary delivery</b> on every order</div><div><b>Returns</b> within 30 days</div><div><b>Gift wrapped</b> in Verane linen</div></div></div>
+
+<style>
+#pieces{padding:80px 0}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:32px}
+.head h2{font-size:clamp(38px,5vw,58px)}
+.head p{margin:0;color:var(--soft);max-width:40ch}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.card{background:none;border:0;padding:0;text-align:left;display:flex;flex-direction:column;gap:10px}
+.ph{position:relative;aspect-ratio:4/5;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden}
+.ph img{position:absolute;width:78%;height:84%;object-fit:contain;transition:opacity .4s,transform .5s}
+.ph img+img{opacity:0}
+.card:hover .ph img:first-child{opacity:0}.card:hover .ph img+img{opacity:1}
+.card:hover .ph img{transform:scale(1.03)}
+.card .row{display:flex;justify-content:space-between;gap:8px;font-family:"Cormorant Garamond",serif;font-size:22px}
+.card small{color:var(--soft);font-size:14px;margin-top:-8px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section id="pieces"><div class="wrap">
+  <div class="head"><h2>The pieces</h2><p>Every piece on the rail. Hover to see the back, click to open it.</p></div>
+  <div class="grid" id="grid"></div>
+</div></section>
+
+<style>
+#atelier{background:var(--deep);color:#efe6e2;padding:80px 0}
+#atelier .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:56px;align-items:center}
+#atelier h2{font-size:clamp(40px,5.4vw,66px)}
+#atelier h2 em{color:var(--silver)}
+#atelier p{font-size:17px;max-width:52ch;color:#d9cdc9}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.figs div{border-top:1px solid var(--silver);padding-top:12px;color:#d9cdc9}
+.figs b{display:block;font-family:"Cormorant Garamond",serif;font-weight:500;font-size:clamp(46px,5.6vw,72px);line-height:1;color:#fff}
+@media(max-width:800px){#atelier .wrap{grid-template-columns:1fr}}
+</style>
+<section id="atelier"><div class="wrap">
+  <div><h2>Made slowly, <em>worn for years</em></h2><p>Verane works with one small workshop for each fabric. Every piece is cut in a single numbered run, finished by hand and never restocked, so what hangs on the rail this winter won't return.</p><p style="font-size:13px">Sample atelier story and figures for this demo.</p></div>
+  <div class="figs"><div><b>8</b>pieces this season</div><div><b>3</b>partner workshops</div><div><b>60</b>numbered units per piece</div></div>
+</div></section>
+
+<style>
+#list{padding:80px 0}
+#list .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:center}
+#list h2{font-size:clamp(38px,5vw,58px)}
+form{display:flex;gap:10px;flex-wrap:wrap}
+form input{flex:1 1 220px;min-height:48px;border:1px solid var(--ink);border-radius:2px;background:var(--card);color:var(--ink);padding:0 18px;font:16px Inter,sans-serif}
+#listMsg{width:100%;margin:4px 0 0;color:var(--soft);min-height:1.5em}
+@media(max-width:800px){#list .wrap{grid-template-columns:1fr}}
+</style>
+<section id="list"><div class="wrap">
+  <div><h2>The private list</h2><p style="color:var(--soft)">Hear about the next season before it reaches the rail.</p></div>
+  <form id="listForm"><input id="email" type="email" required placeholder="you@email.com" aria-label="Email address"><button class="btn">Join</button><p id="listMsg" aria-live="polite"></p></form>
+</div></section>
+
+<style>
+footer{border-top:1px solid var(--line);padding:30px 0 42px;color:var(--soft);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;align-items:center}
+footer b{font-family:"Cormorant Garamond",serif;font-weight:600;font-size:24px;letter-spacing:.28em;color:var(--ink)}
+</style>
+<footer><div class="wrap"><b>VERANE</b><span>Demo store with a fictional label. Built by Norma, NormaCode.</span><span>Delivery worldwide</span></div></footer>
+
+<style>
+.scrim{position:fixed;inset:0;background:rgba(20,10,12,.35);opacity:0;pointer-events:none;transition:opacity .25s;z-index:30}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(440px,100%);background:var(--card);z-index:40;transform:translateX(105%);visibility:hidden;transition:transform .4s cubic-bezier(.2,.8,.2,1),visibility 0s .4s;display:flex;flex-direction:column}
+.drawer.on{transform:none;visibility:visible;transition:transform .4s cubic-bezier(.2,.8,.2,1);box-shadow:-24px 0 60px rgba(30,10,15,.18)}
+.dHead{display:flex;justify-content:space-between;align-items:center;padding:14px 22px;border-bottom:1px solid var(--line)}
+.x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:none;font-size:16px}
+.dBody{padding:20px 22px;overflow:auto;flex:1}
+.view{position:relative;height:250px;background:var(--wall);border:1px solid var(--line);display:grid;place-items:center;margin-bottom:12px}
+.view img{max-width:80%;max-height:226px;object-fit:contain}
+.tabs{display:flex;gap:0;border:1px solid var(--ink);width:max-content;border-radius:2px;overflow:hidden;margin-bottom:16px}
+.tabs button{min-height:40px;min-width:84px;border:0;background:none;font-size:14px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.dBody h3{font-size:38px}
+.price{font-size:18px;margin:6px 0 12px}
+.sw{display:flex;align-items:center;gap:10px;color:var(--soft);font-size:15px}
+.sw i{width:18px;height:18px;border-radius:50%;border:1px solid var(--line)}
+.dBody p{color:var(--soft)}
+.sizes{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px}
+.sizes button{min-width:52px;min-height:44px;border-radius:2px;border:1px solid var(--line);background:none}
+.sizes button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--card)}
+.dFoot{padding:16px 22px;border-top:1px solid var(--line);display:grid;gap:8px}
+.hint{font-size:13px;color:var(--soft);margin:0;min-height:1.3em}
+.line{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.line .th{width:64px;height:76px;background:var(--wall);display:grid;place-items:center}
+.line img{max-width:86%;max-height:86%}
+.qty{display:flex;align-items:center;gap:6px;margin-top:4px}
+.qty button{width:32px;height:32px;border:1px solid var(--line);border-radius:2px;background:none}
+.rm{background:none;border:0;color:var(--soft);text-decoration:underline;font-size:14px;min-height:32px}
+.tot{display:flex;justify-content:space-between;font-size:18px}
+@media(max-width:760px){.drawer.prod{top:auto;bottom:0;height:auto;max-height:54vh;width:100%;transform:translateY(105%);border-radius:14px 14px 0 0}.drawer.prod.on{transform:none}.drawer.prod .view,.drawer.prod .dBody p{display:none}.drawer.prod h3{font-size:30px}.drawer.prod .dBody{padding:12px 20px}.drawer.prod .dHead{padding:8px 20px}.tabs{margin:8px 0 10px}}
+</style>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer prod" id="prod" aria-label="Piece details" aria-hidden="true">
+  <div class="dHead"><span id="pNum" style="color:var(--soft);font-size:14px"></span><button class="x" data-close aria-label="Close">✕</button></div>
+  <div class="dBody">
+    <div class="view"><img id="pImg" alt=""></div>
+    <h3 id="pName"></h3><div class="price" id="pPrice"></div>
+    <div class="tabs" role="group" aria-label="View"><button data-v="front" aria-pressed="true">Front</button><button data-v="back" aria-pressed="false">Back</button></div>
+    <div class="sw"><i id="pSw"></i><span id="pCol"></span></div>
+    <p id="pDesc"></p>
+    <div style="font-size:15px">Size</div>
+    <div class="sizes" id="pSizes"></div>
+  </div>
+  <div class="dFoot"><button class="btn" id="add">Add to bag</button><p class="hint" id="pHint"></p></div>
+</aside>
+<aside class="drawer" id="bag" aria-label="Shopping bag" aria-hidden="true">
+  <div class="dHead"><h3 style="font-size:30px">Your bag</h3><button class="x" data-close aria-label="Close">✕</button></div>
+  <div class="dBody" id="bagList"></div>
+  <div class="dFoot"><div class="tot"><span>Subtotal</span><span id="sub">$0</span></div><button class="btn" id="checkout">Checkout</button><p class="hint" id="coMsg"></p></div>
+</aside>
+
+<script>
+{
+const P=[
+ {k:'tee',n:'Arch Tee',c:'#ece5d6',cn:'Ecru',p:120,h:1.0,d:'Heavy 280 gsm cotton with a relaxed shoulder. A small Verane mark on the chest and the arch drawn across the back.'},
+ {k:'longsleeve',n:'Script Long Sleeve',c:'#141214',cn:'Black',p:145,h:1.0,d:'Midweight jersey with ribbed cuffs. The Verane name runs down the sleeve in brushed silver.'},
+ {k:'crew',n:'Collegiate Crewneck',c:'#b9b8b8',cn:'Heather grey',p:210,h:0.95,d:'Brushed loopback fleece with bordeaux collegiate lettering, ribbed collar, cuffs and hem.'},
+ {k:'hoodie',n:'Atelier Hoodie',c:'#121112',cn:'Black',p:260,h:0.95,d:'Double-faced heavyweight fleece, silver-tipped cords and a raised bordeaux embroidery across the back.'},
+ {k:'chore',n:'Canvas Chore Coat',c:'#e9dfcb',cn:'Ecru canvas',p:480,h:0.97,d:'Washed cotton canvas with a brown corduroy collar, four patch pockets and a line-drawn print on the back.'},
+ {k:'varsity',n:'Bordeaux Varsity',c:'#5a1420',cn:'Bordeaux / Ivory',p:690,h:0.96,d:'Melton wool body, ivory leather sleeves and striped knit trims, finished with a chenille V.'},
+ {k:'vest',n:'Quilted Down Vest',c:'#141416',cn:'Black',p:420,h:0.96,d:'Lightweight ripstop filled with responsibly sourced down, with a stand collar and a full zip.'},
+ {k:'overshirt',n:'Wool Overshirt',c:'#3a3a3c',cn:'Charcoal',p:390,h:0.97,d:'Brushed wool blend with two flap pockets, horn buttons and a bordeaux mark under the collar.'}
+];
+const SIZES=['XS','S','M','L','XL'];
+const $=s=>document.querySelector(s);
+const money=v=>'$'+v.toLocaleString('en-US');
+const src=(i,v)=>`img/${P[i].k}-${v}.png`;
+$('#grid').innerHTML=P.map((p,i)=>`<button class="card" data-i="${i}"><div class="ph"><img src="${src(i,'front')}" alt="${p.n}, front" loading="lazy"><img src="${src(i,'back')}" alt="" loading="lazy"></div><div class="row"><span>${p.n}</span><span>${money(p.p)}</span></div><small>${p.cn}</small></button>`).join('');
+
+let sel=-1,hov=-1,size='M',view='front',bag=[];
+try{bag=JSON.parse(localStorage.getItem('verane-bag')||'[]')}catch(e){bag=[]}
+const save=()=>{try{localStorage.setItem('verane-bag',JSON.stringify(bag))}catch(e){}};
+const scrim=$('#scrim'),prod=$('#prod'),bagD=$('#bag');
+function caption(){const i=sel>=0?sel:hov;$('#caption').innerHTML=i<0?'Choose a piece from the rail':`${P[i].n} <span>${money(P[i].p)}</span>`}
+function setView(v){view=v;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));if(sel>=0){$('#pImg').src=src(sel,v);$('#pImg').alt=P[sel].n+', '+v}}
+function openProd(i){
+  sel=i;const p=P[i];size='M';
+  $('#pNum').textContent=`${i+1} of ${P.length}`;$('#pName').textContent=p.n;$('#pPrice').textContent=money(p.p);
+  $('#pSw').style.background=p.c;$('#pCol').textContent=p.cn;$('#pDesc').textContent=p.d;$('#pHint').textContent='';
+  setView('front');drawSizes();bagD.classList.remove('on');prod.classList.add('on');prod.setAttribute('aria-hidden','false');scrim.classList.remove('on');caption();
+}
+function drawSizes(){$('#pSizes').innerHTML=SIZES.map(s=>`<button aria-pressed="${s===size}" data-s="${s}">${s}</button>`).join('')}
+$('#pSizes').addEventListener('click',e=>{const b=e.target.closest('button');if(b){size=b.dataset.s;drawSizes()}});
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
+function closeAll(){prod.classList.remove('on');bagD.classList.remove('on');scrim.classList.remove('on');prod.setAttribute('aria-hidden','true');bagD.setAttribute('aria-hidden','true');sel=-1;view='front';caption()}
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeAll));
+scrim.addEventListener('click',closeAll);
+$('#add').addEventListener('click',()=>{const f=bag.find(b=>b.i===sel&&b.s===size);f?f.q++:bag.push({i:sel,s:size,q:1});save();drawBag();$('#pHint').textContent=`Added ${P[sel].n}, size ${size}.`});
+function drawBag(){
+  bag=bag.filter(b=>P[b.i]);const n=bag.reduce((a,b)=>a+b.q,0);$('#bagCount').textContent=n;
+  $('#bagList').innerHTML=n?bag.map((b,k)=>`<div class="line"><div class="th"><img src="${src(b.i,'front')}" alt=""></div><div><div style="font-family:'Cormorant Garamond',serif;font-size:20px">${P[b.i].n}</div><small style="color:var(--soft)">${P[b.i].cn} · ${b.s}</small><div class="qty"><button data-k="${k}" data-d="-1" aria-label="One less">−</button><span>${b.q}</span><button data-k="${k}" data-d="1" aria-label="One more">+</button></div></div><div style="text-align:right"><div>${money(P[b.i].p*b.q)}</div><button class="rm" data-rm="${k}">Remove</button></div></div>`).join(''):'<p style="color:var(--soft)">Your bag is empty. Choose something from the rail.</p>';
+  $('#sub').textContent=money(bag.reduce((a,b)=>a+P[b.i].p*b.q,0));$('#coMsg').textContent='';
+}
+$('#bagList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.rm!==undefined)bag.splice(+b.dataset.rm,1);else if(b.dataset.k!==undefined){const it=bag[+b.dataset.k];it.q+=+b.dataset.d;if(it.q<1)bag.splice(+b.dataset.k,1)}save();drawBag()});
+$('#bagOpen').addEventListener('click',()=>{prod.classList.remove('on');sel=-1;caption();bagD.classList.add('on');bagD.setAttribute('aria-hidden','false');scrim.classList.add('on')});
+$('#checkout').addEventListener('click',()=>{$('#coMsg').textContent=bag.length?'This is a demo store, so checkout is switched off.':'Add something first.'});
+$('#listForm').addEventListener('submit',e=>{e.preventDefault();$('#listMsg').textContent="You're on the list. (Demo: nothing was sent.)";$('#email').value=''});
+$('#grid').addEventListener('click',e=>{const c=e.target.closest('.card');if(c){scrollTo({top:0,behavior:'smooth'});openProd(+c.dataset.i)}});
+const step=d=>openProd(sel<0?(d>0?0:P.length-1):(sel+d+P.length)%P.length);
+$('#prev').addEventListener('click',()=>step(-1));$('#next').addEventListener('click',()=>step(1));
+addEventListener('keydown',e=>{if(e.key==='Escape')closeAll();if(/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+drawBag();caption();
+window.__v={P,src,get sel(){return sel},get view(){return view},set hov(v){if(v!==hov){hov=v;caption()}},get hov(){return hov},openProd,closeAll};
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const V=window.__v,stage=document.getElementById('stage'),load=document.getElementById('loading');
+if(!window.THREE)load.textContent='The 3D rail could not load. The pieces below still work.';else start().catch(err=>{console.error(err);load.textContent='The 3D rail could not start on this device. The pieces below still work.'});
+async function start(){
+const T=THREE,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const tl=new T.TextureLoader();
+const tex=u=>new Promise((ok,no)=>tl.load(u,t=>{t.encoding=T.sRGBEncoding;t.anisotropy=8;ok(t)},undefined,no));
+const texs=await Promise.all(V.P.map((p,i)=>Promise.all([tex(V.src(i,'front')),tex(V.src(i,'back'))])));
+const ren=new T.WebGLRenderer({antialias:true,alpha:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.outputEncoding=T.sRGBEncoding;ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1;
+ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
+const cv=ren.domElement;cv.tabIndex=0;cv.setAttribute('aria-label','3D clothing rail. Use the left and right arrow keys to move between pieces.');
+load.remove();stage.appendChild(cv);
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(28,1,0.1,60);
+
+const env=new T.Scene();env.add(new T.Mesh(new T.BoxGeometry(20,20,20),new T.MeshBasicMaterial({color:0x5d5a5b,side:T.BackSide})));
+[[0,8,0,8,2],[-7,2,3,2,6],[7,3,-2,2,6],[0,1,9,10,2]].forEach(([x,y,z,w,h])=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(2.4,2.4,2.4),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);env.add(m)});
+scene.environment=new T.PMREMGenerator(ren).fromScene(env,0.03).texture;
+scene.add(new T.HemisphereLight(0xffffff,0x9a9090,0.5));
+const sun=new T.DirectionalLight(0xfff6ee,1.2);sun.position.set(1.8,3.2,6);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-4,right:4,top:3,bottom:-3,near:1,far:14});sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0006;scene.add(sun);
+const wall=new T.Mesh(new T.PlaneGeometry(30,12),new T.ShadowMaterial({opacity:0.13}));wall.position.z=-0.7;wall.receiveShadow=true;scene.add(wall);
+
+const silver=new T.MeshStandardMaterial({color:0xd5d8dc,metalness:1,roughness:0.32});
+const RY=0.95,GAP=0.6,N=V.P.length,HALF=(N-1)/2*GAP+0.9,SC=1.18/290;
+const rail=new T.Mesh(new T.CylinderGeometry(0.022,0.022,HALF*2,28),silver);rail.rotation.z=Math.PI/2;rail.position.y=RY;rail.castShadow=true;scene.add(rail);
+[-HALF,HALF].forEach(x=>{const s=new T.Mesh(new T.CylinderGeometry(0.018,0.018,6,16),silver);s.position.set(x,RY+3,0);scene.add(s);const k=new T.Mesh(new T.SphereGeometry(0.034,20,14),silver);k.position.set(x,RY,0);scene.add(k)});
+
+function face(t,back){
+  const w=t.image.width*SC,h=t.image.height*SC;
+  const g=new T.PlaneGeometry(w,h);g.translate(0,-h/2,0);
+  const m=new T.MeshStandardMaterial({map:t,alphaTest:0.5,roughness:0.95,metalness:0,emissive:0xffffff,emissiveMap:t,emissiveIntensity:0.55,envMapIntensity:0.25});
+  const o=new T.Mesh(g,m);o.castShadow=true;
+  o.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:t,alphaTest:0.5});
+  if(back){o.rotation.y=Math.PI;o.position.z=-0.012}else o.position.z=0.012;
+  return o;
+}
+const hookC=new T.CatmullRomCurve3([[0,-0.13,0],[0,-0.06,0],[0,-0.02,0.034],[0,0.032,0.03],[0,0.046,0],[0,0.032,-0.03],[0,0.004,-0.04]].map(a=>new T.Vector3(...a)));
+const hookG=new T.TubeGeometry(hookC,32,0.007,8);
+const items=texs.map(([f,b],i)=>{
+  const G=new T.Group(),body=new T.Group();body.position.y=-0.12;G.add(body);
+  const h=new T.Mesh(hookG,silver);h.castShadow=true;G.add(h);
+  body.add(face(f,false),face(b,true));
+  G.traverse(o=>{o.userData.i=i});
+  G.position.set((i-(N-1)/2)*GAP,RY,0);scene.add(G);
+  return{g:G,x:G.position.x,rot:1.05,z:0,off:0};
+});
+const hits=[];items.forEach(it=>it.g.traverse(o=>{if(o.isMesh)hits.push(o)}));
+
+let W=1,H=1,camX=0,camT=0,narrow=false,lookY=0.4;
+function size(){W=stage.clientWidth;H=stage.clientHeight;ren.setSize(W,H,false);cam.aspect=W/H;narrow=cam.aspect<1.1;
+  const v=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(v/2)*cam.aspect),fw=narrow?2.5:HALF*2+0.5,fh=2.3;
+  cam.position.z=Math.max(fh/2/Math.tan(v/2),fw/2/Math.tan(hf/2));cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe(stage);size();
+
+const ray=new T.Raycaster(),m=new T.Vector2();let down=null,dragged=false;
+function pick(e){const r=cv.getBoundingClientRect();m.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(m,cam);const h=ray.intersectObjects(hits,false)[0];return h?h.object.userData.i:-1}
+cv.addEventListener('pointermove',e=>{
+  if(down){const dx=e.clientX-down.x;if(Math.abs(dx)>6)dragged=true;if(dragged)camT=Math.max(-HALF+0.6,Math.min(HALF-0.6,down.c-dx/W*(narrow?3:5)))}
+  if(e.pointerType==='mouse'&&!down){const i=pick(e);V.hov=i;cv.style.cursor=i<0?'grab':'pointer'}
+});
+cv.addEventListener('pointerdown',e=>{down={x:e.clientX,c:camT};dragged=false});
+addEventListener('pointerup',e=>{if(!down)return;const was=dragged;down=null;if(was||e.target!==cv)return;const i=pick(e);if(i<0)V.closeAll();else V.openProd(i)});
+cv.addEventListener('pointerleave',()=>{V.hov=-1});
+
+let last=performance.now();
+function frame(now){
+  const dt=Math.min((now-last)/1000,0.05);last=now;const k=still?1:1-Math.exp(-dt*6);
+  const a=V.sel>=0?V.sel:V.hov;
+  if(V.sel>=0){if(narrow)camT=items[V.sel].x;else{const hf=2*Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect),wv=2*Math.tan(hf/2)*(cam.position.z-0.4);camT=items[V.sel].x+wv*(Math.min(440,W)/W)/2}}
+  const ly=narrow&&V.sel>=0&&innerWidth<=760?-0.15:0.4;lookY+=(ly-lookY)*k;camX+=(camT-camX)*k;
+  cam.position.set(camX,lookY+0.03,cam.position.z);cam.lookAt(camX,lookY,0);
+  items.forEach((it,i)=>{
+    const on=i===a,off=a<0?0:i<a?-0.36:i>a?0.36:0,tr=on?(i===V.sel&&V.view==='back'?Math.PI:0):1.05;
+    it.off+=(off-it.off)*k;it.rot+=(tr-it.rot)*k;it.z+=((on?0.4:0)-it.z)*k;
+    it.g.position.x=it.x+it.off;it.g.position.z=it.z;it.g.rotation.y=it.rot+(on&&!still?Math.sin(now/1100)*0.04:0);
+    it.g.rotation.z=still?0:Math.sin(now/1500+i*1.3)*0.01;
+  });
+  ren.render(scene,cam);requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>
